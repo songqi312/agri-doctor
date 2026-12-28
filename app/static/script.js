@@ -245,19 +245,34 @@ async function toggleRecord() {
 
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        mediaRecorder = new MediaRecorder(stream, { mimeType: "audio/webm;codecs=opus" });
+        const preferredMimes = ["audio/ogg;codecs=opus", "audio/webm;codecs=opus"];
+        const mimeType = preferredMimes.find(function (type) {
+            return MediaRecorder.isTypeSupported(type);
+        }) || "";
+        const recorderOptions = mimeType ? { mimeType: mimeType } : undefined;
+        const blobType = mimeType || "audio/webm";
+        const ext = mimeType.includes("ogg") ? "ogg" : "webm";
+
+        mediaRecorder = new MediaRecorder(stream, recorderOptions);
         recordChunks = [];
         mediaRecorder.ondataavailable = function (e) { recordChunks.push(e.data); };
         mediaRecorder.onstop = async function () {
             btn.classList.remove("recording");
             btn.innerText = "🎤 语音提问";
-            const blob = new Blob(recordChunks, { type: "audio/webm" });
+            const blob = new Blob(recordChunks, { type: blobType });
             const form = new FormData();
-            form.append("file", blob, "voice.webm");
+            form.append("file", blob, "voice." + ext);
             setBusy(true);
             try {
                 const resp = await fetch("/asr", { method: "POST", body: form });
-                const data = await resp.json();
+                const rawText = await resp.text();
+                let data;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (parseErr) {
+                    alert("语音识别失败：服务返回非 JSON（HTTP " + resp.status + "）：" + rawText.slice(0, 120));
+                    return;
+                }
                 if (data.message === "successful" && data.text) {
                     document.getElementById("question").value = data.text;
                 } else {

@@ -9,3 +9,4 @@ requests>=2.31
 dashscope>=1.17
 python-multipart>=0.0.9
 websockets>=12
+imageio-ffmpeg>=0.5.1
