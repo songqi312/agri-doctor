@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# 敏感配置（真实 Key / 数据库密码，禁止提交）
+.env
+
+# 运行时生成的音频与上传文件
+app/static/audio/tts_*.mp3
+app/static/audio/asr_*
+app/static/uploads/
+
+# 数据库本地文件
+*.db
+*.sqlite3
+
+# IDE / 日志
+.idea/
+.vscode/
+*.log
