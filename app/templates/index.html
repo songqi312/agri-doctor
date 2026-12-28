@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>农情小站 · 助农问诊智能种植顾问</title>
+  <link rel="stylesheet" href="/static/style.css" type="text/css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🌾 农情小站 · 助农问诊智能种植顾问</div>
+    <div class="tip">拍照上传叶片，或用语音描述作物症状，顾问为你判断病害、给出用药与护理建议</div>
+  </header>
+
+  <main class="layout">
+    <section class="chat-panel">
+      <div id="chatbox">
+        <div class="answer-box">
+          您好，我是助农问诊顾问。您可以：<br>
+          ① 文字描述作物和症状；② 点「📷 拍照问诊」上传叶片照片；③ 点「🎤 语音提问」直接说话。<br>
+          诊断和方案会自动朗读，方便不识字的乡亲收听。
+        </div>
+      </div>
+
+      <div id="bottom">
+        <div class="image-area" id="imageDiv" style="display:none;">
+          <img id="preview" alt="叶片预览">
+        </div>
+        <input type="file" id="imageInput" accept="image/*" style="display:none;">
+        <input type="file" id="audioInput" accept="audio/*" style="display:none;">
+
+        <div class="input-area">
+          <input type="text" id="crop" placeholder="作物（选填，如：黄瓜、番茄、水稻）">
+          <textarea id="question" rows="3"
+            placeholder="描述一下作物的症状，如：黄瓜叶子背面长了灰霉斑，发黄打卷…（Ctrl+Enter 发送）"></textarea>
+        </div>
+
+        <div class="btn-area">
+          <button id="qa-button" onclick="doAsk()">💬 提问</button>
+          <button id="vision-button" onclick="addImage()">📷 拍照问诊</button>
+          <button id="voice-button" onclick="toggleRecord()">🎤 语音提问</button>
+          <label class="checkbox"><input type="checkbox" id="auto-speak" checked> 自动朗读方案</label>
+          <button id="clear-button" onclick="clearChat()">清空对话</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side-panel">
+      <h3>📋 历史问诊记录</h3>
+      <div id="history-list" class="history-list">
+        <div class="empty">暂无记录</div>
+      </div>
+    </aside>
+  </main>
+
+  <audio id="player" style="display:none;"></audio>
+  <script src="/static/script.js"></script>
+</body>
+</html>
