@@ -1,0 +1,103 @@
+"""视觉路由：叶片病害识别（千问 VL）+ 图片上传 + 诊断记录入库。"""
+
+import uuid
+from pathlib import Path
+
+from fastapi import APIRouter, Body, Depends, UploadFile, File
+from fastapi.responses import JSONResponse
+from sqlmodel import Session
+
+from config import BASE_DIR, ConfigError, text_client
+from database import SessionLocal, get_session
+from llm import vision_diagnose
+from models import Consult, Diagnosis
+from schemas import DiagnoseRequest
+
+vision = APIRouter()
+
+UPLOAD_DIR = BASE_DIR / "static" / "uploads"
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+
+@vision.post("/upload")
+async def upload_image(file: UploadFile = File(...)):
+    """上传图片文件，返回可访问的静态地址。"""
+    suffix = Path(file.filename or "img.jpg").suffix.lower()
+    if suffix not in {".jpg", ".jpeg", ".png", ".webp", ".bmp"}:
+        return JSONResponse({"message": "failed", "error": "仅支持 jpg/png/webp/bmp 图片。"}, status_code=400)
+
+    file_name = f"{uuid.uuid4().hex}{suffix}"
+    content = await file.read()
+    (UPLOAD_DIR / file_name).write_bytes(content)
+    return {"message": "successful", "image_url": f"/static/uploads/{file_name}"}
+
+
+@vision.post("/diagnose")
+def diagnose(data: DiagnoseRequest = Body(...), session: Session = Depends(get_session)):
+    if not data.image:
+        return JSONResponse({"message": "failed", "error": "没有收到图片。"}, status_code=400)
+
+    # 1) 千问 VL 识别叶片症状
+    try:
+        symptoms = vision_diagnose(data.image, data.content)
+    except ConfigError as exc:
+        return JSONResponse({"message": "failed", "error": str(exc)}, status_code=503)
+    except Exception as exc:
+        return JSONResponse({"message": "failed", "error": f"识图失败：{exc}"}, status_code=502)
+
+    # 2) 文本模型结合识别结果给出诊断与用药/护理方案
+    try:
+        client, model, _ = text_client()
+    except ConfigError as exc:
+        return JSONResponse({"message": "failed", "error": str(exc)}, status_code=503)
+
+    user_prompt = (
+        f"作物：{data.crop or '未知'}\n"
+        f"图片中识别到的症状：{symptoms}\n"
+        f"农户补充描述：{data.content or '无'}\n"
+        "请判断最可能的病害（给出病害名），并分点给出用药、施肥和日常护理建议，"
+        "最后提醒用药安全注意事项。"
+    )
+    completion = client.chat.completions.create(
+        model=model,
+        messages=[
+            {"role": "system", "content": "你是助农问诊种植顾问，回答通俗、可落地。"},
+            {"role": "user", "content": user_prompt},
+        ],
+        stream=False,
+    )
+    plan = completion.choices[0].message.content.strip() or "（暂未生成方案）"
+
+    # 3) 入库：问诊记录 + 诊断记录
+    disease_name = symptoms.split("，")[0].split("。")[0][:50]
+    with SessionLocal() as db:
+        consult = Consult(
+            crop=data.crop,
+            question=data.content or "（图片上传问诊）",
+            image_url=data.image,
+            reply=plan,
+            status="diagnosed",
+        )
+        db.add(consult)
+        db.commit()
+        db.refresh(consult)
+
+        diagnosis = Diagnosis(
+            consult_id=consult.consult_id,
+            disease_name=disease_name,
+            crop=data.crop,
+            symptoms=symptoms,
+            diagnosis=plan,
+            treatment=plan,
+            image_url=data.image,
+        )
+        db.add(diagnosis)
+        db.commit()
+
+    return {
+        "message": "successful",
+        "symptoms": symptoms,
+        "disease_name": disease_name,
+        "treatment": plan,
+        "consult_id": consult.consult_id,
+    }
