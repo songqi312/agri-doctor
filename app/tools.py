@@ -15,13 +15,29 @@ def get_agri_price(keyword: str, category: str | None = None, region: str | None
     """按名称/关键词查询农资参考价格，可按品类、地区过滤。"""
     from database import SessionLocal
 
+    category_alias = {
+        "农药": ["杀菌剂", "杀虫剂"],
+        "杀菌剂": ["杀菌剂"],
+        "杀虫剂": ["杀虫剂"],
+        "肥料": ["叶面肥", "复合肥"],
+        "化肥": ["叶面肥", "复合肥"],
+        "叶面肥": ["叶面肥"],
+        "复合肥": ["复合肥"],
+        "种子": ["种子"],
+        "农具": ["农具"],
+    }
+
     with SessionLocal() as session:
-        query = session.query(AgriPrice)
+        rows = session.query(AgriPrice).all()
+
         if category:
-            query = query.filter(AgriPrice.category.like(f"%{category}%"))
+            allowed = category_alias.get(category.strip())
+            if allowed:
+                rows = [p for p in rows if p.category in allowed]
+            else:
+                rows = [p for p in rows if category in (p.category or "")]
         if region:
-            query = query.filter(AgriPrice.region.like(f"%{region}%"))
-        rows = query.all()
+            rows = [p for p in rows if region in (p.region or "")]
 
         matched = [
             p for p in rows

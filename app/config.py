@@ -26,7 +26,7 @@ DEEPSEEK_BASE_URL = "https://api.deepseek.com"
 # 模型名（可用环境变量覆盖）
 QWEN_MODEL = os.getenv("QWEN_MODEL", "qwen-plus")
 DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
-VISION_MODEL = os.getenv("QWEN_VL_MODEL", "qwen-vl-max-latest")
+VISION_MODEL = os.getenv("QWEN_VL_MODEL", "qwen3-vl-plus")
 
 # 语音（阿里云百炼）
 ASR_MODEL = os.getenv("ASR_MODEL", "paraformer-realtime-v2")

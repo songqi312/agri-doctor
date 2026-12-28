@@ -1,5 +1,6 @@
 """视觉路由：叶片病害识别（千问 VL）+ 图片上传 + 诊断记录入库。"""
 
+import re
 import uuid
 from pathlib import Path
 
@@ -17,6 +18,23 @@ vision = APIRouter()
 
 UPLOAD_DIR = BASE_DIR / "static" / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _extract_disease_name(*texts: str) -> str:
+    """从症状/方案里提取常见病害名，提取不到时返回待诊断。"""
+    patterns = [
+        r"[一-龥A-Za-z0-9·]*(?:靶斑病|霜霉病|白粉病|炭疽病|灰霉病|角斑病|叶斑病|"
+        r"枯萎病|病毒病|疫病|猝倒病|立枯病|根腐病|褐斑病|叶枯病|锈病)",
+        r"[一-龥A-Za-z0-9·]{2,10}病",
+    ]
+    for text in texts:
+        if not text:
+            continue
+        for pattern in patterns:
+            match = re.search(pattern, text)
+            if match:
+                return match.group(0)[:50]
+    return "待诊断"
 
 
 @vision.post("/upload")
@@ -69,7 +87,7 @@ def diagnose(data: DiagnoseRequest = Body(...), session: Session = Depends(get_s
     plan = completion.choices[0].message.content.strip() or "（暂未生成方案）"
 
     # 3) 入库：问诊记录 + 诊断记录
-    disease_name = symptoms.split("，")[0].split("。")[0][:50]
+    disease_name = _extract_disease_name(symptoms, plan)
     with SessionLocal() as db:
         consult = Consult(
             crop=data.crop,
