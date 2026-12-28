@@ -195,9 +195,17 @@ async function diagnoseImage() {
                 session_id: sessionId
             })
         });
-        const data = await resp.json();
         const body = answer.querySelector(".body");
         const status = answer.querySelector(".status");
+        const rawText = await resp.text();
+        let data;
+        try {
+            data = JSON.parse(rawText);
+        } catch (parseErr) {
+            body.innerText = "[识图失败] 服务返回了非 JSON 内容（HTTP " + resp.status + "）：" + rawText.slice(0, 120);
+            if (status) status.remove();
+            return;
+        }
 
         if (data.message === "successful") {
             const html =
