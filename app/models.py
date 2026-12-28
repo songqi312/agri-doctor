@@ -5,7 +5,7 @@
 
 from datetime import datetime
 from typing import Optional
-
+from sqlalchemy import Column, Text
 from sqlmodel import Field, SQLModel
 from sqlmodel.main import NaiveDatetime
 
@@ -16,9 +16,9 @@ class Consult(SQLModel, table=True):
     consult_id: Optional[int] = Field(default=None, primary_key=True)
     farmer_name: Optional[str] = Field(default=None, max_length=50)
     crop: Optional[str] = Field(default=None, max_length=50)
-    question: str
-    image_url: Optional[str] = None
-    reply: Optional[str] = None
+    question: str = Field(sa_column=Column(Text))
+    image_url: Optional[str] = Field(default=None, sa_column=Column(Text))
+    reply: Optional[str] = Field(default=None, sa_column=Column(Text))
     # pending / answered / diagnosed
     status: str = Field(default="pending", max_length=20)
     created_at: Optional[NaiveDatetime] = Field(default_factory=lambda: datetime.now())
@@ -33,10 +33,10 @@ class Diagnosis(SQLModel, table=True):
     consult_id: Optional[int] = Field(default=None, foreign_key="consult.consult_id")
     disease_name: Optional[str] = Field(default=None, max_length=100)
     crop: Optional[str] = Field(default=None, max_length=50)
-    symptoms: Optional[str] = None
-    diagnosis: Optional[str] = None
-    treatment: Optional[str] = None
-    image_url: Optional[str] = None
+    symptoms: Optional[str] = Field(default=None, sa_column=Column(Text))
+    diagnosis: Optional[str] = Field(default=None, sa_column=Column(Text))
+    treatment: Optional[str] = Field(default=None, sa_column=Column(Text))
+    image_url: Optional[str] = Field(default=None, sa_column=Column(Text))
     confidence: Optional[str] = Field(default=None, max_length=50)
     created_at: Optional[NaiveDatetime] = Field(default_factory=lambda: datetime.now())
 
@@ -49,7 +49,7 @@ class AgriPrice(SQLModel, table=True):
     price_id: Optional[int] = Field(default=None, primary_key=True)
     category: str = Field(max_length=30)
     name: str
-    spec: Optional[str] = Field(default=None, max_length=100)
+    spec: Optional[str] = Field(default=None, sa_column=Column(Text))
     price: Optional[float] = None
     unit: Optional[str] = Field(default=None, max_length=20)
     region: Optional[str] = Field(default=None, max_length=50)
@@ -64,9 +64,9 @@ class Knowledge(SQLModel, table=True):
     knowledge_id: Optional[int] = Field(default=None, primary_key=True)
     disease_name: str
     crop: Optional[str] = Field(default=None, max_length=50)
-    symptoms: Optional[str] = None
-    cause: Optional[str] = None
-    prevention: Optional[str] = None
-    keywords: Optional[str] = None
+    symptoms: Optional[str] = Field(default=None, sa_column=Column(Text))
+    cause: Optional[str] = Field(default=None, sa_column=Column(Text))
+    prevention: Optional[str] = Field(default=None, sa_column=Column(Text))
+    keywords: Optional[str] = Field(default=None, sa_column=Column(Text))
 
     __tablename__ = "knowledge"

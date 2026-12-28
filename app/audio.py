@@ -12,7 +12,7 @@ AUDIO_DIR = BASE_DIR / "static" / "audio"
 AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def transcribe(audio_path: str, audio_format: str = "wav", sample_rate: int = 16000) -> str:
+def transcribe(audio_path: str, audio_format: str = "wav", sample_rate: int = 48000) -> str:
     """把上传的音频文件转成文字（Paraformer）。"""
     import dashscope
     from dashscope.audio.asr import Recognition
